@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="sk"><head><meta charset="utf-8"><title>A3 Vianoce film</title>
+<style>
+  @font-face { font-family: "IBM Plex Mono"; src: url(/src/fonts/PlexMono.ttf); font-weight: 400 500; }
+  @font-face { font-family: "Sora"; src: url(/src/fonts/Sora-700.ttf); font-weight: 700; }
+  @font-face { font-family: "IBM Plex Sans"; src: url(/src/fonts/IBMPlexSans-400.ttf); font-weight: 400; }
+  body { margin: 0; background: #17121D; }
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+  import { init, frame } from '/film/film.js';
+  await Promise.all(['500 18px "IBM Plex Mono"', '400 18px "IBM Plex Mono"', '700 40px "Sora"', '400 20px "IBM Plex Sans"'].map((f) => document.fonts.load(f)));
+  await init();
+  const c = document.getElementById('c'), ctx = c.getContext('2d');
+  window.filmFrame = async (t) => { await frame(ctx, t); return c.toDataURL('image/jpeg', 0.95); };
+  window.ready = true;
+</script></body></html>
