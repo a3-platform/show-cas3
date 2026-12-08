@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A3 Vianoce</title>
+<style>
+  @font-face { font-family: "IBM Plex Mono"; src: url(fonts/PlexMono.ttf) format("truetype"); font-weight: 400 500; }
+  @font-face { font-family: "Sora"; src: url(fonts/Sora-700.ttf) format("truetype"); font-weight: 700; }
+  @font-face { font-family: "IBM Plex Sans"; src: url(fonts/IBMPlexSans-400.ttf) format("truetype"); font-weight: 400; }
+  html, body { margin: 0; height: 100%; background: #17121D; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="a3" aria-hidden="true"></canvas>
+<script type="module">
+  import { W, H, LOOP, POSTER_T, render } from './vianoce.js';
+
+  const canvas = document.getElementById('a3');
+  const ctx = canvas.getContext('2d');
+  const params = new URLSearchParams(location.search);
+  const capture = params.has('capture');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let scale = 1, ox = 0, oy = 0;
+
+  function fit() {
+    const dpr = capture ? 1 : Math.min(devicePixelRatio || 1, 2);
+    const cw = capture ? W : canvas.clientWidth;
+    const ch = capture ? H : canvas.clientHeight;
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    scale = Math.min(canvas.width / W, canvas.height / H);
+    ox = (canvas.width - W * scale) / 2;
+    oy = (canvas.height - H * scale) / 2;
+  }
+
+  function draw(t) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#17121D';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(scale, 0, 0, scale, ox, oy);
+    render(ctx, t);
+  }
+
+  await Promise.all(['500 18px "IBM Plex Mono"', '700 40px "Sora"', '400 20px "IBM Plex Sans"'].map((f) => document.fonts.load(f)));
+  fit();
+
+  if (capture) {
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    window.a3Frame = (t) => { draw(t); return canvas.toDataURL('image/png'); };
+    window.a3Ready = true;
+  } else if (reduced || params.has('t')) {
+    const t = params.has('t') ? Number(params.get('t')) : POSTER_T;
+    draw(t);
+    addEventListener('resize', () => { fit(); draw(t); });
+  } else {
+    let start = null, raf = 0;
+    const loop = (now) => {
+      if (start === null) start = now;
+      draw(((now - start) / 1000) % LOOP);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    addEventListener('resize', fit);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else { start = null; raf = requestAnimationFrame(loop); }
+    });
+  }
+</script>
+</body>
+</html>
